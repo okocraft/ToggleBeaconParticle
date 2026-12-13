@@ -87,8 +87,13 @@ public class ToggleBeaconParticle extends JavaPlugin implements Listener {
             // Decode leniently: a malformed byte becomes U+FFFD, so only its own line is rejected below.
             String content = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
             content.lines().forEach(line -> {
+                String entry = line.strip();
+                if (entry.isEmpty()) {
+                    return;
+                }
+
                 try {
-                    this.hiding.add(UUID.fromString(line.strip()));
+                    this.hiding.add(UUID.fromString(entry));
                 } catch (IllegalArgumentException e) {
                     this.getLogger().warning("Invalid uuid: " + line);
                 }
@@ -102,6 +107,7 @@ public class ToggleBeaconParticle extends JavaPlugin implements Listener {
     private void saveHiding() {
         if (this.loadFailed) {
             // The file could not be read, so what is in memory is incomplete: keep the file as it is.
+            this.getLogger().warning("players.txt was not loaded, so it is left untouched and the changes of this session are not saved.");
             return;
         }
 
