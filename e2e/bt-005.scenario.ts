@@ -2,6 +2,7 @@ import { scenario } from "@okocraft/paper-e2e";
 import {
   beaconBot,
   buildBeacon,
+  gatherAtBeacon,
   hidesParticles,
   offlineUuid,
   pulseAfter,
@@ -23,7 +24,7 @@ export default scenario({
     ].join("\n"),
   },
   async run(env, t) {
-    await env.gather("Alice", "Bob", "Erin");
+    await gatherAtBeacon(env, "Alice", "Bob", "Erin");
     const warnings = env.server.lines.filter((l) => l.includes("Invalid uuid:"));
     t.check({
       key: "warnings",

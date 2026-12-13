@@ -2,6 +2,7 @@ import { scenario } from "@okocraft/paper-e2e";
 import {
   beaconBot,
   buildBeacon,
+  gatherAtBeacon,
   effectsOf,
   hidesParticles,
   PULSE_TIMEOUT_MS,
@@ -28,7 +29,7 @@ export default scenario({
   setupCommands: ["minecraft:gamerule show_advancement_messages false"],
   async run(env, t) {
     const [alice, bob] = [env.bot("Alice"), env.bot("Bob")];
-    await env.gather("Alice", "Bob");
+    await gatherAtBeacon(env, "Alice", "Bob");
     await buildBeacon(env, 1);
     await env.permission("Alice", NODE, "false");
     // The first pulse is the baseline of the two players.

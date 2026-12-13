@@ -2,6 +2,7 @@ import { scenario } from "@okocraft/paper-e2e";
 import {
   beaconBot,
   buildBeacon,
+  gatherAtBeacon,
   effectTypes,
   hidesParticles,
   pulseAfter,
@@ -21,7 +22,7 @@ export default scenario({
   setupCommands: ["minecraft:gamerule show_advancement_messages false"],
   async run(env, t) {
     const [alice, bob] = [env.bot("Alice"), env.bot("Bob")];
-    await env.gather("Alice", "Bob");
+    await gatherAtBeacon(env, "Alice", "Bob");
     await buildBeacon(env, 4);
 
     const [baseA, baseB] = [

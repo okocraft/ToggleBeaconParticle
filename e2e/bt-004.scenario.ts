@@ -3,6 +3,7 @@ import { scenario } from "@okocraft/paper-e2e";
 import {
   beaconBot,
   buildBeacon,
+  gatherAtBeacon,
   hidesParticles,
   pulseAfter,
   showsParticles,
@@ -17,7 +18,7 @@ export default scenario({
   bots: NAMES.map(beaconBot),
   setupCommands: ["minecraft:gamerule show_advancement_messages false"],
   async run(env, t) {
-    await env.gather(...NAMES);
+    await gatherAtBeacon(env, ...NAMES);
     await buildBeacon(env, 1);
     /** The player runs /tbp; returns the messages the plugin answered with. */
     const toggle = async (name: string): Promise<string[]> => {
@@ -67,7 +68,7 @@ export default scenario({
     await t.step("Alice quits and joins again", async () => {
       await env.bot("Alice").quit();
       await env.join(beaconBot("Alice"));
-      await env.gather(...NAMES);
+      await gatherAtBeacon(env, ...NAMES);
       const p = await freshPulses();
       t.check({
         key: "rejoin",
@@ -104,7 +105,7 @@ export default scenario({
     await t.step("the server starts again with the same world and players join", async () => {
       await env.start({ fresh: false });
       await env.join(...NAMES.map(beaconBot));
-      await env.gather(...NAMES);
+      await gatherAtBeacon(env, ...NAMES);
       const p = await freshPulses();
       t.check({
         key: "restart",

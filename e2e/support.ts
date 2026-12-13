@@ -27,6 +27,20 @@ export const REPLY_TIMEOUT_MS = 3_000;
 export const BEACON = { x: 11, y: -60, z: 11 } as const;
 
 /**
+ * Puts the players next to the beacon site. Bots join at a random spot within 10 blocks of the
+ * world spawn, and a level 1 beacon only reaches players within 20 blocks of it, so a player who
+ * joins at the far side of the spawn is out of range and never gets an effect.
+ */
+export async function gatherAtBeacon(
+  env: E2eEnv,
+  first: string,
+  ...others: string[]
+): Promise<void> {
+  await env.teleport(first, BEACON.x + 3.5, BEACON.y, BEACON.z + 0.5);
+  await env.gather(first, ...others);
+}
+
+/**
  * Builds a beacon in the flat test world: an iron pyramid of `levels` layers (3x3 at the top, 9x9
  * for level 4) under a beacon whose primary effect is speed and secondary is regeneration.
  */
