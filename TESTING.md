@@ -7,10 +7,10 @@ These tests provide the in-game smoke coverage needed before releasing ToggleBea
 - `/togglebeaconparticle` (`/tbp`) turns the particles of the player's own beacon effects off and on again, and other players are not affected.
 - The console is refused, and the `togglebeaconparticle.command` permission decides who can toggle.
 - Every effect of a beacon pulse (primary and secondary) is affected.
-- The choice survives a rejoin and a graceful restart through `plugins/ToggleBeaconParticle/players.txt`, and a hand-edited file is loaded.
+- The choice survives a rejoin and a graceful restart through `plugins/ToggleBeaconParticle/players.txt`, and a hand-edited file is loaded (surrounding whitespace is trimmed, a malformed line is skipped).
 - No plugin-related runtime exceptions occur during the test flow.
 
-The Baseline Smoke Tests below are automated in [`e2e/`](e2e), one scenario file per plan item (`OP-000`, `BT-001` to `BT-005`). They run on a real Paper server with bot players: build the plugin with `./gradlew build`, then run `paper-e2e run` in `e2e/` (the version of `paper-e2e` is pinned in `e2e/e2e.config.json`; see its [README](https://github.com/okocraft/public-ops/tree/main/paper-e2e)), or start the `E2E` workflow before a release.
+The Baseline Smoke Tests below are automated in [`e2e/`](e2e), one scenario file per plan item (`OP-000`, `BT-001` to `BT-007`). They run on a real Paper server with bot players: build the plugin with `./gradlew build`, then run `paper-e2e run` in `e2e/` (the version of `paper-e2e` is pinned in `e2e/e2e.config.json`; see its [README](https://github.com/okocraft/public-ops/tree/main/paper-e2e)), or start the `E2E` workflow before a release.
 
 A bot has no renderer. The tests observe the particle flag of the `entity_effect` packet a beacon pulse sends to the player, and the particle list of the player in the `entity_metadata` that other players receive. Whether a real client draws no particles stays a manual check.
 
@@ -54,7 +54,7 @@ Related code:
 ### CB-004: Persistence
 
 Description:
-The players who hide the particles are loaded from `plugins/ToggleBeaconParticle/players.txt` (one UUID per line) when the plugin is enabled and saved when it is disabled. Lines that are not UUIDs are logged as warnings and skipped. The choice also survives a player's quit and rejoin.
+The players who hide the particles are loaded from `plugins/ToggleBeaconParticle/players.txt` (one UUID per line) when the plugin is enabled and saved when it is disabled. Surrounding whitespace of a line is ignored. Lines that are not UUIDs, including lines that are not valid UTF-8, are logged as warnings and skipped; the other lines are still loaded. If the file cannot be read at all, it is left untouched when the plugin is disabled. The choice also survives a player's quit and rejoin.
 
 Importance:
 Without it every player would have to toggle again after each restart.
@@ -298,20 +298,54 @@ Covers:
 - CB-004
 - DP-004
 
+### BT-006: UUIDs with surrounding whitespace in players.txt are trimmed
+
+Purpose:
+Verify that a hand-edited entry with leading or trailing whitespace is loaded and not dropped.
+
+Setup:
+1. Before the start, `players.txt` holds A's UUID with leading spaces and E's UUID with a trailing tab and space, separated by CRLF. Log in A, B (not listed) and E.
+
+Operation:
+1. Build a beacon and wait for a pulse.
+
+Pass criteria:
+- A's and E's effects have no particles, B's has.
+- No `Invalid uuid:` warning is logged (control: the previous criterion, which shows the entries were loaded).
+
+Covers:
+- CB-004
+- DP-004
+
+### BT-007: A line that is not valid UTF-8 is skipped and the other entries are kept
+
+Purpose:
+Verify that malformed bytes in `players.txt` neither disable the plugin nor lose the other entries.
+
+Setup:
+1. Stop the server, then write `players.txt` with A's UUID, a line of bytes that are not UTF-8, and E's UUID, in this order. Start it again with the same world and log in A, B (not listed) and E.
+
+Operation:
+1. Build a beacon and wait for a pulse.
+2. Stop the server gracefully and read `players.txt`.
+
+Pass criteria:
+- One `Invalid uuid:` warning is logged, the plugin is enabled and not disabled.
+- A's and E's effects have no particles (the entries before and after the bad line), B's has.
+- The file after the shutdown still holds A's and E's UUIDs and not B's.
+
+Covers:
+- CB-004
+- DP-004
+
 ## Not Automated
 
 - That the client draws no particles (a bot has no renderer; the client protocol is translated by ViaVersion).
-- The `IOException` branches of loading and saving, a crash or kill of the server, Folia, tab completion, and other plugins that change the effect after priority `HIGH`.
+- The `IOException` branches of saving, a crash or kill of the server, Folia, tab completion, and other plugins that change the effect after priority `HIGH`.
 - Message colors (a bot would have to parse the JSON component).
-
-## Held cases (suspected bugs)
-
-These cases are not automated: a test would have to conform to behavior that looks wrong.
-
-- **H-1: invalid UTF-8 in `players.txt` disables the plugin and empties the file.** `Files.lines(...)` fails lazily with `UncheckedIOException` (`MalformedInputException`), which `loadHiding` does not catch (it catches `IOException` only; `ToggleBeaconParticle.java:87-96`). `onEnable` throws before `registerEvents`, the plugin is disabled, and `onDisable` then rewrites `players.txt` with only what was read (observed on Paper 26.3: the file was empty afterwards, so the valid UUID before the bad line was lost; the log shows `Error occurred while enabling` at `ToggleBeaconParticle.java:95` from `:35`). Expected: the bad line is skipped with a warning and the other entries are kept.
-- **H-2 (unsure): toggles are saved only in `onDisable`.** A crash or kill loses every toggle since the start. Expected: the file reflects a toggle once it is made, or regularly. Cannot be exercised with the graceful-stop harness.
-- **H-3 (unsure): `saveHiding` iterates the synchronized set without `synchronized`.** The `Collections.synchronizedSet` contract requires it; only a concurrent change during `onDisable` can fail. Low risk, not reproducible with bots.
-- **H-4 (unsure): a UUID with surrounding whitespace in `players.txt` is not trimmed.** `loadHiding` passes the raw line to `UUID.fromString` (`ToggleBeaconParticle.java:90`), so an administrator's hand-edited `<uuid> ` is a warning and the entry is dropped (and lost at the next save). Expected: trimmed and loaded, or at least kept. Not asserted either way.
+- Saving only in `onDisable` is intended: a toggle is written when the plugin is disabled, so a crash or kill of the server loses the toggles made since the start. This is a known limitation, not automated (the harness only stops gracefully).
+- `saveHiding` copies the synchronized set inside `synchronized`, so a toggle racing with the shutdown cannot cause a `ConcurrentModificationException`. The race needs a toggle during `onDisable`, which a bot cannot time deterministically, so it is not tested.
+- A `players.txt` that cannot be read at all (`IOException`) is left untouched by `onDisable`; this needs an unreadable file, which is not reliable on CI (root) and is not tested.
 
 ## Conditional Test Areas
 
