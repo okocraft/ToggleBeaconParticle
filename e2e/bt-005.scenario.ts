@@ -5,7 +5,6 @@ import {
   hidesParticles,
   offlineUuid,
   pulseAfter,
-  quietAdvancements,
   showsParticles,
 } from "./support.ts";
 
@@ -15,6 +14,7 @@ export default scenario({
   id: "BT-005",
   title: "A hand-edited players.txt is loaded; lines that are not UUIDs are only warnings",
   bots: [beaconBot("Alice"), beaconBot("Bob"), beaconBot("Erin")],
+  setupCommands: ["minecraft:gamerule show_advancement_messages false"],
   files: {
     "plugins/ToggleBeaconParticle/players.txt": [
       BAD_LINE,
@@ -23,7 +23,6 @@ export default scenario({
     ].join("\n"),
   },
   async run(env, t) {
-    await quietAdvancements(env);
     await env.gather("Alice", "Bob", "Erin");
     const warnings = env.server.lines.filter((l) => l.includes("Invalid uuid:"));
     t.check({

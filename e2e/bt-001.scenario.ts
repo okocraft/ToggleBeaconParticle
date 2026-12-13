@@ -6,7 +6,6 @@ import {
   METADATA_TIMEOUT_MS,
   particlesSeenAround,
   pulseAfter,
-  quietAdvancements,
   sameEffects,
   samePulse,
   showsParticles,
@@ -17,8 +16,8 @@ export default scenario({
   id: "BT-001",
   title: "/tbp turns the particles of a player's beacon effect off and on again",
   bots: [beaconBot("Alice"), beaconBot("Bob")],
+  setupCommands: ["minecraft:gamerule show_advancement_messages false"],
   async run(env, t) {
-    await quietAdvancements(env);
     const [alice, bob] = [env.bot("Alice"), env.bot("Bob")];
     await env.gather("Alice", "Bob");
     await buildBeacon(env, 1);

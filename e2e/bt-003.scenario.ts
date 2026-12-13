@@ -5,7 +5,6 @@ import {
   effectTypes,
   hidesParticles,
   pulseAfter,
-  quietAdvancements,
   sameEffects,
   samePulse,
   showsParticles,
@@ -19,8 +18,8 @@ export default scenario({
   id: "BT-003",
   title: "Every effect of a pulse loses its particles, primary and secondary",
   bots: [beaconBot("Alice"), beaconBot("Bob")],
+  setupCommands: ["minecraft:gamerule show_advancement_messages false"],
   async run(env, t) {
-    await quietAdvancements(env);
     const [alice, bob] = [env.bot("Alice"), env.bot("Bob")];
     await env.gather("Alice", "Bob");
     await buildBeacon(env, 4);

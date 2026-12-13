@@ -5,7 +5,6 @@ import {
   buildBeacon,
   hidesParticles,
   pulseAfter,
-  quietAdvancements,
   showsParticles,
   tbp,
 } from "./support.ts";
@@ -16,8 +15,8 @@ export default scenario({
   id: "BT-004",
   title: "The choice survives a rejoin and a graceful restart, and is stored in players.txt",
   bots: NAMES.map(beaconBot),
+  setupCommands: ["minecraft:gamerule show_advancement_messages false"],
   async run(env, t) {
-    await quietAdvancements(env);
     await env.gather(...NAMES);
     await buildBeacon(env, 1);
     /** The player runs /tbp; returns the messages the plugin answered with. */

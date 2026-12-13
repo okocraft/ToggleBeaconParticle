@@ -180,17 +180,6 @@ export function offlineUuid(name: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-/**
- * Stops the "Bring Home the Beacon" announcement in chat, which would be taken for a reply to a
- * command. Fails the scenario when the server rejects the rule.
- */
-export async function quietAdvancements(env: E2eEnv): Promise<void> {
-  const answer = await env.server.run("gamerule show_advancement_messages false", REPLY_TIMEOUT_MS);
-  if (!answer.some((l) => /now set to|has been updated/.test(l))) {
-    throw new Error(`the gamerule was not accepted: ${answer.join(" | ")}`);
-  }
-}
-
 /** The distinct effect types of a pulse, sorted, as a comparable string. */
 export function effectTypes(effects: readonly Effect[]): string {
   return [...new Set(effects.map((e) => e.effectId))].toSorted((x, y) => x - y).join();

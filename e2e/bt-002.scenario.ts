@@ -6,7 +6,6 @@ import {
   hidesParticles,
   PULSE_TIMEOUT_MS,
   pulseAfter,
-  quietAdvancements,
   REPLY_TIMEOUT_MS,
   showsParticles,
   tbp,
@@ -26,8 +25,8 @@ export default scenario({
   id: "BT-002",
   title: "The console is refused, and the permission decides who can toggle",
   bots: [beaconBot("Alice"), beaconBot("Bob")],
+  setupCommands: ["minecraft:gamerule show_advancement_messages false"],
   async run(env, t) {
-    await quietAdvancements(env);
     const [alice, bob] = [env.bot("Alice"), env.bot("Bob")];
     await env.gather("Alice", "Bob");
     await buildBeacon(env, 1);
