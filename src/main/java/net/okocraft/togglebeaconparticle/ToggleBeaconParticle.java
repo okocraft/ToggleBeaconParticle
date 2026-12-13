@@ -19,16 +19,15 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @NullMarked
 public class ToggleBeaconParticle extends JavaPlugin implements Listener {
 
     private final Set<UUID> hiding = Collections.synchronizedSet(new HashSet<>());
+    private boolean loadFailed;
 
     @Override
     public void onEnable() {
@@ -84,21 +83,34 @@ public class ToggleBeaconParticle extends JavaPlugin implements Listener {
             return;
         }
 
-        try (Stream<String> lines = Files.lines(file, StandardCharsets.UTF_8)) {
-            lines.map(line -> {
+        try {
+            // Decode leniently: a malformed byte becomes U+FFFD, so only its own line is rejected below.
+            String content = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+            content.lines().forEach(line -> {
                 try {
-                    return UUID.fromString(line);
+                    this.hiding.add(UUID.fromString(line.strip()));
                 } catch (IllegalArgumentException e) {
                     this.getLogger().warning("Invalid uuid: " + line);
-                    return null;
                 }
-            }).filter(Objects::nonNull).forEach(this.hiding::add);
+            });
         } catch (IOException e) {
+            this.loadFailed = true;
             this.getLogger().severe("Could not load players who hiding beacon particles. Message: " + e.getMessage());
         }
     }
 
     private void saveHiding() {
+        if (this.loadFailed) {
+            // The file could not be read, so what is in memory is incomplete: keep the file as it is.
+            return;
+        }
+
+        String content;
+        // The iteration of a synchronized set must be synchronized manually.
+        synchronized (this.hiding) {
+            content = this.hiding.stream().map(UUID::toString).collect(Collectors.joining(System.lineSeparator()));
+        }
+
         try {
             Path file = this.getDataFile();
             Path parent = file.getParent();
@@ -107,7 +119,7 @@ public class ToggleBeaconParticle extends JavaPlugin implements Listener {
                 Files.createDirectories(parent);
             }
 
-            Files.writeString(file, this.hiding.stream().map(UUID::toString).collect(Collectors.joining(System.lineSeparator())), StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+            Files.writeString(file, content, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
         } catch (IOException e) {
             this.getLogger().severe("Could not save players who hiding beacon particles. Message: " + e.getMessage());
         }
