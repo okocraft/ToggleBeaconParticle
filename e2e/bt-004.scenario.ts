@@ -20,12 +20,11 @@ export default scenario({
     await quietAdvancements(env);
     await env.gather(...NAMES);
     await buildBeacon(env, 1);
-    const toggle = async (name: string, reply: string) => {
+    /** The player runs /tbp; returns the messages the plugin answered with. */
+    const toggle = async (name: string): Promise<string[]> => {
       const bot = env.bot(name);
       await tbp(env, bot);
-      if (!bot.messages.some((m) => m.text.includes(reply))) {
-        throw new Error(`${name} was not told "${reply}": ${bot.received().messages.join(" | ")}`);
-      }
+      return bot.received().messages;
     };
     /**
      * Clears the effects of all players, then waits for the next pulse: the pulse then adds the
@@ -50,9 +49,21 @@ export default scenario({
         ]),
       );
 
-    await toggle("Alice", "turned off");
-    await toggle("Carol", "turned off");
-    await toggle("Carol", "turned on");
+    const [alice, carolOff, carolOn] = [
+      await toggle("Alice"),
+      await toggle("Carol"),
+      await toggle("Carol"),
+    ];
+    t.check({
+      key: "toggled",
+      title: "Alice turns the particles off, and Carol turns them off and on again",
+      observed: { alice, carolOff, carolOn },
+      expect: {
+        "Alice is told they are turned off": alice.some((m) => m.includes("turned off")),
+        "Carol is told they are turned off": carolOff.some((m) => m.includes("turned off")),
+        "Carol is told they are turned on": carolOn.some((m) => m.includes("turned on")),
+      },
+    });
 
     await t.step("Alice quits and joins again", async () => {
       await env.bot("Alice").quit();
