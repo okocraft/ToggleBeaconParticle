@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { E2eEnv, TestBot } from "@okocraft/paper-e2e";
 
 /** The packets a beacon pulse and its observers are made of: the effect and the effect-particle metadata. */
@@ -183,15 +182,6 @@ export function particlesSeenAround(observer: TestBot, target: string): unknown[
     .flatMap((d) => d.metadata.filter((m) => m.type === "particles"));
   const last = updates.at(-1);
   return last === undefined ? null : (last.value as unknown[]);
-}
-
-/** The UUID the offline-mode test server gives a player name. */
-export function offlineUuid(name: string): string {
-  const bytes = createHash("md5").update(`OfflinePlayer:${name}`).digest();
-  bytes[6] = (bytes[6]! & 0x0f) | 0x30;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
-  const hex = bytes.toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 /** The distinct effect types of a pulse, sorted, as a comparable string. */

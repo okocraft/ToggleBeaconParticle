@@ -10,7 +10,7 @@ These tests provide the in-game smoke coverage needed before releasing ToggleBea
 - The choice survives a rejoin and a graceful restart through `plugins/ToggleBeaconParticle/players.txt`, and a hand-edited file is loaded (surrounding whitespace is trimmed, a malformed line is skipped).
 - No plugin-related runtime exceptions occur during the test flow.
 
-The Baseline Smoke Tests below are automated in [`e2e/`](e2e), one scenario file per plan item (`OP-000`, `BT-001` to `BT-007`). They run on a real Paper server with bot players: build the plugin with `./gradlew build`, then run `paper-e2e run` in `e2e/` (the version of `paper-e2e` is pinned in `e2e/e2e.config.json`; see its [README](https://github.com/okocraft/public-ops/tree/main/paper-e2e)), or start the `E2E` workflow before a release.
+The Baseline Smoke Tests below are automated in [`e2e/`](e2e), one scenario file per plan item (`OP-000`, `BT-001` to `BT-004`, without `BT-005` to `BT-007`, which are unit tests). They run on a real Paper server with bot players: build the plugin with `./gradlew build`, then run `paper-e2e run` in `e2e/` (the version of `paper-e2e` is pinned in `e2e/e2e.config.json`; see its [README](https://github.com/okocraft/public-ops/tree/main/paper-e2e)), or start the `E2E` workflow before a release.
 
 A bot has no renderer. The tests observe the particle flag of the `entity_effect` packet a beacon pulse sends to the player, and the particle list of the player in the `entity_metadata` that other players receive. Whether a real client draws no particles stays a manual check.
 
@@ -61,6 +61,7 @@ Without it every player would have to toggle again after each restart.
 
 Related code:
 - `src/main/java/net/okocraft/togglebeaconparticle/ToggleBeaconParticle.java`
+- `src/main/java/net/okocraft/togglebeaconparticle/HidingStore.java`
 
 ## Platform Dependency Points
 
@@ -279,64 +280,12 @@ Covers:
 - CB-001
 - DP-004
 
-### BT-005: A hand-edited players.txt is loaded
+## Verified by unit tests
 
-Purpose:
-Verify that `players.txt` is read at start and that lines that are not UUIDs are only warnings.
-
-Setup:
-1. Before the start, `players.txt` holds `not-a-uuid`, A's UUID and E's UUID, in this order. Log in A, B (not listed) and E.
-
-Operation:
-1. Build a beacon and wait for a pulse.
-
-Pass criteria:
-- The bad line is logged as an `Invalid uuid:` warning and the plugin stays enabled.
-- A's and E's effects have no particles (both are listed after the bad line), B's has.
-
-Covers:
-- CB-004
-- DP-004
-
-### BT-006: UUIDs with surrounding whitespace in players.txt are trimmed
-
-Purpose:
-Verify that a hand-edited entry with leading or trailing whitespace is loaded and not dropped.
-
-Setup:
-1. Before the start, `players.txt` holds A's UUID with leading spaces and E's UUID with a trailing tab and space, separated by CRLF. Log in A, B (not listed) and E.
-
-Operation:
-1. Build a beacon and wait for a pulse.
-
-Pass criteria:
-- A's and E's effects have no particles, B's has.
-- No `Invalid uuid:` warning is logged (control: the previous criterion, which shows the entries were loaded).
-
-Covers:
-- CB-004
-- DP-004
-
-### BT-007: A line that is not valid UTF-8 is skipped and the other entries are kept
-
-Purpose:
-Verify that malformed bytes in `players.txt` neither disable the plugin nor lose the other entries.
-
-Setup:
-1. Stop the server, then write `players.txt` with A's UUID, a line of bytes that are not UTF-8, and E's UUID, in this order. Start it again with the same world and log in A, B (not listed) and E.
-
-Operation:
-1. Build a beacon and wait for a pulse.
-2. Stop the server gracefully and read `players.txt`.
-
-Pass criteria:
-- One `Invalid uuid:` warning is logged, the plugin is enabled and not disabled.
-- A's and E's effects have no particles (the entries before and after the bad line), B's has.
-- The file after the shutdown still holds A's and E's UUIDs and not B's.
-
-Covers:
-- CB-004
-- DP-004
+`HidingStoreTest` covers the `players.txt` handling without a server (CB-004, formerly `BT-005`, `BT-006` and `BT-007`):
+- A hand-edited file is loaded: the listed players, also the ones after a line that is not a UUID.
+- A line that is not a UUID, or not valid UTF-8, is only a warning; surrounding whitespace is trimmed and not reported.
+- The file keeps the valid entries when the plugin is disabled, and a file that cannot be read is left untouched.
 
 ## Not Automated
 
